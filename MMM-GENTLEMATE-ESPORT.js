@@ -86,7 +86,7 @@ Module.register("MMM-GENTLEMATE-ESPORT", {
   // One match as the modern templates need it, relative to `now`.
   viewMatch: function (m, now) {
     const dt = m.live_datetime ? new Date(m.live_datetime) : null;
-    const event = (m.name || "").split(/\s+-\s+/);
+    const event = (m.name || "").split(/\s+[-–—]\s+/);
     const v = {
       live: !!m.is_live,
       time: dt ? m.displayHour + ":" + m.displayMinute + (m.displayPeriod ? " " + m.displayPeriod : "") : "--:--",

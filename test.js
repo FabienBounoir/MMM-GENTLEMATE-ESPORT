@@ -55,6 +55,10 @@ assert.strictEqual(v.rest[1].sub, "Heats Groupe 1");
 assert.deepStrictEqual(v.results.map((r) => [r.wl, r.score, r.kind, r.mono]), [["V", "3-0", "mono", "DG"], ["D", "0-3", "logo", "VI"]]);
 assert.deepStrictEqual(v.listDays.map((d) => d.label), ["Lundi 09/11", "Mercredi 11/11", "Ce soir", "Samedi 14/11"]);
 
+// Event names split on en/em dashes too.
+const dash = mod.viewMatch(Object.assign({}, mod.matches[4], { name: "Major 1 de Paris – Billetterie" }), NOW);
+assert.deepStrictEqual([dash.title, dash.sub], ["Major 1 de Paris", "Billetterie"]);
+
 // Live QR: off by default, shown only while the next match is live.
 assert.strictEqual(v.qr, null);
 mod.qrs = { c: "data:qr" };

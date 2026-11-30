@@ -55,15 +55,22 @@
 .gmm-day { display: flex; flex-direction: column; gap: 8px; }
 
 /* ─── Banner (top_bar / bottom_bar) ─────────────────────────── */
-.gmm--banner { display: flex; align-items: center; gap: 36px; padding: 16px 20px; }
+.gmm--banner { display: flex; align-items: center; justify-content: center; gap: 36px; padding: 16px 20px; }
 .gmm-banner-next { display: flex; align-items: center; gap: 20px; flex-shrink: 0; }
 .gmm-banner-next .gmm-row { gap: 12px; }
+/* A long title wraps on two lines instead of pushing the other matches away. */
+.gmm-banner-next .gmm-title-l {
+  max-width: 400px; font-size: 30px; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
 .gmm-divider { width: 1px; align-self: stretch; margin: 12px 0; background: #333; flex-shrink: 0; }
 /* The matches after the next one. If they don't fit, the module adds .gmm-scrolling
    (measured after render) and the track, holding them twice, loops right to left. */
 .gmm-banner-rest { flex: 1; min-width: 0; overflow: hidden; }
 .gmm-track { display: flex; width: max-content; }
-.gmm-banner-item { display: flex; flex-direction: column; gap: 6px; width: 230px; padding-right: 32px; flex-shrink: 0; }
+/* Few matches: centred in the room left. */
+.gmm-banner-rest:not(.gmm-scrolling) .gmm-track { margin: 0 auto; }
+.gmm-banner-item { display: flex; flex-direction: column; gap: 6px; width: 230px; padding: 0 16px; flex-shrink: 0; }
 .gmm-banner-item .gmm-label { font-size: 13px; letter-spacing: 1.5px; }
 .gmm-scrolling {
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%);
