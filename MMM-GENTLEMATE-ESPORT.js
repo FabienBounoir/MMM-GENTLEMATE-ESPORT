@@ -20,12 +20,16 @@ Module.register("MMM-GENTLEMATE-ESPORT", {
     theme: "modern",             // "modern" | "classic" (the original banner/list design)
     layout: "auto",              // modern only: "auto" | "banner" | "column" | "hero" | "list"
     coloredPictos: true,         // modern only: game pictograms and tags in the game colour (false = white)
-    scrollSpeed: 25,             // modern banner: scroll speed in px/s when the matches don't fit
+    bannerResults: false,        // modern banner: past results on the left, next match in the middle
+    bannerAnimation: "scroll",   // modern banner, when the matches don't fit: "scroll" | "fade"
+    scrollSpeed: 25,             // "scroll": speed in px/s
+    fadeSeconds: 8,              // "fade": seconds before the next page of matches
     liveQr: false,               // modern only: QR code of the stream while a match is live
     homeAssistantWebhook: "",    // with liveQr: the QR code calls this webhook (?url=<stream>) instead of opening the stream
   },
 
-  bannerScrolls: false,
+  fit: {},      // banner: how many matches fit in each strip, measured after render
+  fadeTick: 0,  // banner "fade": page turns so far
 
   requiresVersion: "2.1.0",
   matches: [],
@@ -54,23 +58,52 @@ Module.register("MMM-GENTLEMATE-ESPORT", {
     setInterval(() => this.getData(), this.config.updateInterval * 60 * 1000);
     // Modern theme shows "in 25 min" countdowns: re-render every minute.
     if (this.isModern()) setInterval(() => { if (this.matches.length) this.updateDom(0); }, 60 * 1000);
+    if (this.isModern() && this.config.bannerAnimation === "fade") setInterval(() => this.turnPage(), this.config.fadeSeconds * 1000);
   },
 
   // ─── Modern theme ──────────────────────────────────────────────────────────
 
-  // After each render: make the banner scroll only if its matches don't fit.
+  // After each render: measure how many matches fit in each banner strip.
   notificationReceived: function (notification, payload, sender) {
     if (notification !== "MODULE_DOM_UPDATED" || !this.isModern()) return;
     const root = document.getElementById(this.identifier);
-    const rest = root && root.querySelector(".gmm-banner-rest");
-    const track = rest && rest.querySelector(".gmm-track");
-    if (!track) return;
-    // While scrolling the track holds the matches twice.
-    const scrolls = track.scrollWidth / (this.bannerScrolls ? 2 : 1) > rest.clientWidth + 1;
-    if (scrolls !== this.bannerScrolls) {
-      this.bannerScrolls = scrolls;
-      this.updateDom(0);
+    if (!root) return;
+    let changed = false;
+    root.querySelectorAll(".gmm-strip").forEach((el) => {
+      const fit = Math.max(1, Math.floor(el.clientWidth / 262)); // item = 230px + 2×16px
+      if (fit !== this.fit[el.dataset.strip]) {
+        this.fit = Object.assign({}, this.fit, { [el.dataset.strip]: fit });
+        changed = true;
+      }
+    });
+    if (changed) this.updateDom(0);
+  },
+
+  turnPage: function () {
+    this.fadeTick++;
+    const root = document.getElementById(this.identifier);
+    if (!root) return;
+    root.querySelectorAll(".gmm-fade").forEach((strip) => {
+      const pages = strip.querySelectorAll(".gmm-page");
+      pages.forEach((page, i) => page.classList.toggle("gmm-on", i === this.fadeTick % pages.length));
+    });
+  },
+
+  // One side of the banner: still if the matches fit, else scrolling or fading pages.
+  // Results arrive newest first and read oldest → newest, towards the next match.
+  strip: function (key, items, now) {
+    const fit = this.fit[key];
+    const mode = !fit || items.length <= fit ? "still" : this.config.bannerAnimation === "fade" ? "fade" : "scroll";
+    const size = mode === "fade" ? fit : Math.max(1, items.length);
+    const pages = [];
+    for (let i = 0; i === 0 || i < items.length; i += size) {
+      const page = items.slice(i, i + size);
+      pages.push(key === "results" ? page.reverse() : page);
     }
+    // Scroll duration from a constant speed; the delay is derived from the clock
+    // so re-rendering every minute doesn't restart the scroll.
+    const seconds = Math.max(1, Math.round((items.length * 262) / this.config.scrollSpeed));
+    return { key, mode, pages, active: this.fadeTick % pages.length, seconds, delay: -((now.getTime() / 1000) % seconds).toFixed(1) };
   },
 
   pickLayout: function () {
@@ -160,16 +193,12 @@ Module.register("MMM-GENTLEMATE-ESPORT", {
     const results = all.filter((v) => upcoming.indexOf(v) === -1 && v.score).reverse();
     const next = upcoming[0] || null;
     const rest = upcoming.slice(1);
-    // Scroll duration from a constant speed (item = 230px + 32px gap); the delay is
-    // derived from the clock so re-rendering every minute doesn't restart the scroll.
-    const scrollSeconds = Math.max(1, Math.round((rest.length * 262) / this.config.scrollSpeed));
     return {
       layout: this.pickLayout(),
       qr: (next && next.live && this.qrs[next._m.id]) || null,
       pictoFilter: this.config.coloredPictos ? "" : " gmm-white",
-      scrolling: this.bannerScrolls,
-      scrollSeconds,
-      scrollDelay: -((now.getTime() / 1000) % scrollSeconds).toFixed(1),
+      past: this.config.bannerResults ? this.strip("results", results, now) : null,
+      future: this.strip("rest", rest, now),
       next,
       rest,
       restDays: this.groupByDay(rest),

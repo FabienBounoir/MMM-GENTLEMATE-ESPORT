@@ -86,7 +86,10 @@ The email and password are those of your Gentle Mates account (the data comes fr
 | `theme` | `"modern"` | `"modern"` or `"classic"` (the original design) |
 | `layout` | `"auto"` | Modern only: `"auto"` (from the position), `"banner"`, `"column"`, `"hero"` or `"list"` |
 | `coloredPictos` | `true` | Modern only: game tags and pictograms in the game colour (`false` = white) |
-| `scrollSpeed` | `25` | Modern banner only: scroll speed in px/s when the matches don't fit |
+| `bannerResults` | `false` | Modern banner only: past results on the left, next match in the middle, coming matches on the right (`numberOfPastMatches` / `pastDays` set how many) |
+| `bannerAnimation` | `"scroll"` | Modern banner only, when matches don't fit: `"scroll"` (right to left) or `"fade"` (pages cross-fading, easier to read on small screens) |
+| `scrollSpeed` | `25` | `"scroll"` animation: speed in px/s |
+| `fadeSeconds` | `8` | `"fade"` animation: seconds before the next page |
 | `liveQr` | `false` | Modern only: while a match is live, a QR code of its stream (Twitch or YouTube) replaces the logo in the banner |
 | `homeAssistantWebhook` | `""` | With `liveQr`: the QR code puts the stream on your TV through this Home Assistant webhook instead (see below) |
 | `displayMode` | `"banner"` | Classic only: `"banner"` (scrolling) or `"list"` (static) |

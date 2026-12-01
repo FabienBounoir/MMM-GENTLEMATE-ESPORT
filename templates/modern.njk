@@ -42,6 +42,32 @@
   {% else %}{{ icon(v, 'xl', pf) }}{% endif %}
 {% endmacro %}
 
+{# One side of the banner (past results or coming matches). #}
+{% macro strip(s, pf) %}
+  <div class="gmm-strip{% if s.mode === 'scroll' %} gmm-scrolling{% elif s.mode === 'fade' %} gmm-fade{% endif %}" data-strip="{{ s.key }}">
+    <div class="gmm-track"{% if s.mode === 'scroll' %} style="animation-duration: {{ s.seconds }}s; animation-delay: {{ s.delay }}s"{% endif %}>
+      {% for page in s.pages %}
+      {% set on = loop.index0 === s.active %}
+      {% for copy in range(2 if s.mode === 'scroll' else 1) %}
+      <div class="gmm-page{% if on %} gmm-on{% endif %}"{% if copy %} aria-hidden="true"{% endif %}>
+        {% for v in page %}
+        <div class="gmm-banner-item{% if s.key === 'results' %} gmm-past{% if not v.win %} gmm-loss{% endif %}{% endif %}">
+          {{ game(v, pf) }}
+          <div class="gmm-row gmm-nowrap"><span class="gmm-label">{{ v.dayLabel }}</span>
+            {% if s.key === 'results' %}<span class="gmm-wl">{{ v.wl }}</span><span class="gmm-score-s">{{ v.score }}</span>
+            {% else %}<span class="gmm-time-s">{{ v.time }}</span>{% endif %}
+          </div>
+          <div class="gmm-row">{{ icon(v, 's', pf) }}<span class="gmm-title-s gmm-ellipsis">{{ v.title }}</span></div>
+          <div class="gmm-dim gmm-ellipsis">{{ v.sub }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+{% endmacro %}
+
 {% set pf = view.pictoFilter %}
 <div class="gmm gmm--{{ view.layout }}">
 
@@ -50,6 +76,12 @@
 
 {# ═══════════ BANNER ═══════════ #}
 {% elif view.layout === 'banner' %}
+  {# Both sides are kept as soon as one has matches, so the next match stays in the middle. #}
+  {% set sides = view.rest.length or (view.past and view.results.length) %}
+  {% if view.past and sides %}
+  {{ strip(view.past, pf) }}
+  <div class="gmm-divider"{% if not view.results.length %} style="visibility: hidden"{% endif %}></div>
+  {% endif %}
   {% if view.next %}{% set v = view.next %}
   <div class="gmm-banner-next">
     {{ iconOrQr(v, pf) }}
@@ -61,22 +93,9 @@
     </div>
   </div>
   {% endif %}
-  {% if view.rest.length %}
-  <div class="gmm-divider"></div>
-  <div class="gmm-banner-rest{% if view.scrolling %} gmm-scrolling{% endif %}">
-    <div class="gmm-track"{% if view.scrolling %} style="animation-duration: {{ view.scrollSeconds }}s; animation-delay: {{ view.scrollDelay }}s"{% endif %}>
-      {% for copy in range(2 if view.scrolling else 1) %}
-      {% for v in view.rest %}
-        <div class="gmm-banner-item"{% if copy %} aria-hidden="true"{% endif %}>
-          {{ game(v, pf) }}
-          <div class="gmm-row gmm-nowrap"><span class="gmm-label">{{ v.dayLabel }}</span><span class="gmm-time-s">{{ v.time }}</span></div>
-          <div class="gmm-row">{{ icon(v, 's', pf) }}<span class="gmm-title-s gmm-ellipsis">{{ v.title }}</span></div>
-          <div class="gmm-dim gmm-ellipsis">{{ v.sub }}</div>
-        </div>
-      {% endfor %}
-      {% endfor %}
-    </div>
-  </div>
+  {% if sides %}
+  <div class="gmm-divider"{% if not view.rest.length %} style="visibility: hidden"{% endif %}></div>
+  {{ strip(view.future, pf) }}
   {% endif %}
 
 {# ═══════════ HERO (center) ═══════════ #}

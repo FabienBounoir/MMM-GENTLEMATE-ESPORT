@@ -59,6 +59,20 @@ assert.deepStrictEqual(v.listDays.map((d) => d.label), ["Lundi 09/11", "Mercredi
 const dash = mod.viewMatch(Object.assign({}, mod.matches[4], { name: "Major 1 de Paris – Billetterie" }), NOW);
 assert.deepStrictEqual([dash.title, dash.sub], ["Major 1 de Paris", "Billetterie"]);
 
+// Banner strips: still until measured or while they fit, then scroll or fade by pages.
+assert.strictEqual(v.past, null);
+assert.strictEqual(v.future.mode, "still");
+mod.config.bannerResults = true;
+mod.fit = { results: 1, rest: 2 };
+const banner = mod.buildView(mod.matches, NOW);
+assert.deepStrictEqual([banner.past.mode, banner.future.mode], ["scroll", "still"]);
+assert.deepStrictEqual(banner.past.pages.map((p) => p.map((r) => r.score)), [["0-3", "3-0"]]); // oldest first
+mod.config.bannerAnimation = "fade";
+mod.fadeTick = 3;
+const faded = mod.buildView(mod.matches, NOW).past;
+assert.deepStrictEqual([faded.mode, faded.active, faded.pages.map((p) => p[0].score)], ["fade", 1, ["3-0", "0-3"]]); // newest page first
+Object.assign(mod, { fit: {}, fadeTick: 0, config: Object.assign({}, def.defaults, { logoTheme: "white" }) });
+
 // Live QR: off by default, shown only while the next match is live.
 assert.strictEqual(v.qr, null);
 mod.qrs = { c: "data:qr" };
