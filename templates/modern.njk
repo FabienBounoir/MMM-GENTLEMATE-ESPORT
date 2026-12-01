@@ -51,14 +51,16 @@
       {% for copy in range(2 if s.mode === 'scroll' else 1) %}
       <div class="gmm-page{% if on %} gmm-on{% endif %}"{% if copy %} aria-hidden="true"{% endif %}>
         {% for v in page %}
+        {# A text result ("TOP 9") is too long for the date line: it takes the last one. #}
+        {% set text = s.key === 'results' and v._m.resultText %}
         <div class="gmm-banner-item{% if s.key === 'results' %} gmm-past{% if not v.win %} gmm-loss{% endif %}{% endif %}">
           {{ game(v, pf) }}
           <div class="gmm-row gmm-nowrap"><span class="gmm-label">{{ v.dayLabel }}</span>
-            {% if s.key === 'results' %}<span class="gmm-wl">{{ v.wl }}</span><span class="gmm-score-s">{{ v.score }}</span>
-            {% else %}<span class="gmm-time-s">{{ v.time }}</span>{% endif %}
+            {% if s.key !== 'results' %}<span class="gmm-time-s">{{ v.time }}</span>
+            {% elif not text %}<span class="gmm-wl">{{ v.wl }}</span><span class="gmm-score-s">{{ v.score }}</span>{% endif %}
           </div>
           <div class="gmm-row">{{ icon(v, 's', pf) }}<span class="gmm-title-s gmm-ellipsis">{{ v.title }}</span></div>
-          <div class="gmm-dim gmm-ellipsis">{{ v.sub }}</div>
+          <div class="gmm-dim gmm-ellipsis{% if text %} gmm-bright{% endif %}">{{ v.score if text else v.sub }}</div>
         </div>
         {% endfor %}
       </div>
